@@ -1,0 +1,245 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  username     String   @unique
+  passwordHash String
+  firstName    String?
+  lastName     String?
+  phone        String?
+  role         String   @default("USER")
+  companyId    String?
+  company      Company? @relation(fields: [companyId], references: [id])
+  isActive     Boolean  @default(true)
+  lastLogin    DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  
+  applications  LoanApplication[]
+  articles      Article[]
+  documents     Document[]
+  inquiries     ContactInquiry[]
+}
+
+model Company {
+  id               String   @id @default(uuid())
+  companyName      String
+  taxId            String   @unique
+  businessType     String
+  address          String?
+  phone            String?
+  email            String?
+  website          String?
+  registrationDate DateTime @default(now())
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  
+  users         User[]
+  applications  LoanApplication[]
+}
+
+model ProductCategory {
+  id          String    @id @default(uuid())
+  name        String
+  nameEn      String?
+  slug        String    @unique
+  description String?
+  icon        String?
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  products    Product[]
+}
+
+model Product {
+  id            String          @id @default(uuid())
+  categoryId    String
+  category      ProductCategory @relation(fields: [categoryId], references: [id])
+  name          String
+  nameEn        String?
+  slug          String          @unique
+  description   String
+  descriptionEn String?
+  features      String?
+  requirements  String?
+  interestRate  String?
+  terms         String?
+  thumbnail     String?
+  isActive      Boolean         @default(true)
+  isFeatured    Boolean         @default(false)
+  sortOrder     Int             @default(0)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  
+  applications    LoanApplication[]
+}
+
+model LoanApplication {
+  id                String   @id @default(uuid())
+  applicationNumber String   @unique
+  userId            String
+  user              User     @relation(fields: [userId], references: [id])
+  companyId         String
+  company           Company  @relation(fields: [companyId], references: [id])
+  productId         String
+  product           Product  @relation(fields: [productId], references: [id])
+  amountRequested   Float
+  purpose           String
+  projectDetails    String?
+  documents         String?
+  status            String   @default("DRAFT")
+  reviewNotes       String?
+  approvedAmount    Float?
+  approvedBy        String?
+  submittedAt       DateTime?
+  reviewedAt        DateTime?
+  completedAt       DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model ExchangeRate {
+  id           String   @id @default(uuid())
+  currencyCode String
+  currencyName String
+  buyRate      Float
+  sellRate     Float
+  midRate      Float?
+  effectiveDate DateTime
+  createdAt    DateTime @default(now())
+  
+  @@unique([currencyCode, effectiveDate])
+}
+
+model ArticleCategory {
+  id          String   @id @default(uuid())
+  name        String
+  nameEn      String?
+  slug        String   @unique
+  description String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  articles    Article[]
+}
+
+model Article {
+  id            String          @id @default(uuid())
+  categoryId    String
+  category      ArticleCategory @relation(fields: [categoryId], references: [id])
+  authorId      String
+  author        User            @relation(fields: [authorId], references: [id])
+  title         String
+  titleEn       String?
+  slug          String          @unique
+  excerpt       String?
+  content       String
+  contentEn     String?
+  featuredImage String?
+  tags          String?
+  status        String          @default("DRAFT")
+  isFeatured    Boolean         @default(false)
+  views         Int             @default(0)
+  publishedAt   DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+}
+
+model CEOTalk {
+  id           String    @id @default(uuid())
+  companyName  String
+  title        String
+  titleEn      String?
+  slug         String    @unique
+  description  String
+  descriptionEn String?
+  videoUrl     String
+  thumbnail    String?
+  category     String?
+  tags         String?
+  status       String    @default("DRAFT")
+  isFeatured   Boolean   @default(false)
+  views        Int       @default(0)
+  publishedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Document {
+  id             String   @id @default(uuid())
+  title          String
+  titleEn        String?
+  description    String?
+  fileName       String
+  filePath       String
+  fileType       String
+  fileSize       Int
+  category       String?
+  uploadedById   String
+  uploadedBy     User     @relation(fields: [uploadedById], references: [id])
+  downloadsCount Int      @default(0)
+  isPublic       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model ContactInquiry {
+  id          String   @id @default(uuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  name        String
+  email       String
+  phone       String?
+  subject     String
+  message     String
+  status      String   @default("pending")
+  assignedTo  String?
+  response    String?
+  respondedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Event {
+  id                   String    @id @default(uuid())
+  title                String
+  titleEn              String?
+  slug                 String    @unique
+  description          String
+  descriptionEn        String?
+  eventDate            DateTime
+  endDate              DateTime?
+  location             String?
+  thumbnail            String?
+  registrationRequired Boolean   @default(false)
+  registrationUrl      String?
+  capacity             Int?
+  status               String    @default("DRAFT")
+  isFeatured           Boolean   @default(false)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+}
+
+model SiteSetting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String
+  category  String   @default("general")
+  dataType  String   @default("string")
+  isPublic  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
